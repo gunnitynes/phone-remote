@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- The controls that run here come from the device the link names, so this page must stay ALONE on its own address
-     (nothing here to steal), and it may load scripts and open connections only here and at the PeerJS server. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+     (nothing here to steal), and it may load scripts only from here, and open connections only here, at the PeerJS server and at our relay's login service. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://phone-relay.gunnitynes.workers.dev; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
@@ -116,10 +116,29 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
     c.h[ev].slice().forEach(function (f) { try { f(x); } catch (e) {} });
   }
 
+  // ---- the relay, for networks where the phone and the computer cannot reach each other directly ----
+  // A small service gives out a login for a few hours. No answer, or a refusal: go on without, a direct line may still work.
+  var RELAY = "https://phone-relay.gunnitynes.workers.dev/login";
+  var STUN = { urls: "stun:stun.l.google.com:19302" }, ice = { servers: [STUN], until: 0 }, asking = null;
+  function servers() {
+    if (Date.now() < ice.until) return Promise.resolve(ice.servers);
+    if (!asking) {
+      asking = fetch(RELAY, { cache: "no-store", credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        // a refusal is not asked about again for a minute; a login is renewed when half its time is over
+        ice = j && j.iceServers && j.iceServers.length ? { servers: [STUN].concat(j.iceServers), until: Date.now() + j.seconds * 500 }
+                                                       : { servers: [STUN], until: Date.now() + 60000 };
+      }).catch(function () { ice = { servers: [STUN], until: Date.now() + 15000 }; }).then(function () { asking = null; return ice.servers; });
+    }
+    return Promise.race([asking, new Promise(function (ok) { setTimeout(function () { ok([STUN]); }, 2000); })]);
+  }
+
   function connect() {
     if (!window.Peer || !window.Peer.__real) { say("OFFLINE?", "The page needs the internet once to find the plugin.", false); return; }
     var my = ++attempt;
-    var me = new window.Peer.__real(undefined, { debug: 1 }); link.peer = me;
+    servers().then(function (list) { if (my === attempt) call(my, list); });
+  }
+  function call(my, list) {
+    var me = new window.Peer.__real(undefined, { debug: 1, config: { iceServers: list, sdpSemantics: "unified-plan" } }); link.peer = me;
     me.on("open", function () {
       if (my !== attempt) return;
       var c = me.connect(hashId, { serialization: "json", reliable: true });
