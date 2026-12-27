@@ -8,28 +8,39 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#07070F">
+<meta name="theme-color" content="#1c1c1b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Remote</title>
+<link rel="preload" href="art/tall.woff" as="font" type="font/woff" crossorigin>
+<style id="lookCss">
+@font-face{font-family:LabTall;src:url(art/tall.woff) format("woff")}
+@font-face{font-family:LabSans;src:url(art/jost.woff2) format("woff2");font-weight:100 900}
+#look{position:fixed!important;inset:0!important;z-index:98!important;background:#1c1c1b!important;box-sizing:border-box!important;margin:0!important;
+      padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important}
+#look[hidden]{display:none!important}
+#look canvas{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;display:block!important;background:none!important;border:0!important;margin:0!important}
+#lookSay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
 <style>
-html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
-#rkl{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;
-     background:radial-gradient(circle at 20% 10%,#12122a 0,#07070F 60%)}
-#rklName{font:700 26px/1 -apple-system,"Helvetica Neue",sans-serif;letter-spacing:.18em}
-#rklT{font:500 11px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.28em;color:#00C4A8}
-#rklS{font:400 13px/1.5 -apple-system,sans-serif;color:rgba(220,220,240,.5);max-width:300px}
-.ring{width:44px;height:44px;border-radius:50%;border:2.5px solid rgba(255,255,255,.07);border-top-color:#00C4A8;animation:sp 1s linear infinite}
-.ring.stop{animation:none;border-top-color:rgba(255,255,255,.07)}
-@keyframes sp{to{transform:rotate(360deg)}}
-#rklList{display:flex;flex-direction:column;gap:8px;margin-top:8px;width:min(300px,100%)}
-#rklList a{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:12px;background:#0F0F20;
-           border:1px solid rgba(255,255,255,.07);color:#dcdcf0;text-decoration:none;font:600 13px -apple-system,sans-serif;letter-spacing:.16em}
-#rklList a small{font:400 10px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(220,220,240,.4)}
-#rklList button{background:none;border:0;color:rgba(220,220,240,.35);font:500 10px ui-monospace,monospace;letter-spacing:.2em;padding:10px}
+html,body{margin:0;height:100%;background:#1c1c1b;color:#1c1c1b;font:500 17px/1.4 Futura,LabSans,"Century Gothic",sans-serif}
+#rkl{min-height:100%;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-width:560px;margin:auto}
+#rkl[hidden]{display:none}
+#rklHead{background:#e8a838;padding:20px 18px 18px}
+#rklName{font:400 clamp(44px,17vw,84px)/.95 "Futura-CondensedExtraBold",LabTall,Impact,sans-serif}
+#rklT{font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:12px}
+#rklS{max-width:34em}
+#rklList{display:flex;flex-direction:column;gap:6px}
+#rklList a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;padding:0 18px;color:#f7f5ee;text-decoration:none;font:400 28px/1 "Futura-CondensedExtraBold",LabTall,Impact,sans-serif;background:#2b5b84}
+#rklList a.red{background:#d94e28}#rklList a.olive{background:#4a4e48}#rklList a.amber{background:#e8a838;color:#1c1c1b}#rklList a.cream{background:#ece9e1;color:#1c1c1b}#rklList a.ink{background:#4a4e48}
+#rklList a small{font:500 14px Futura,LabSans,sans-serif;white-space:nowrap}
+#rklList button{align-self:flex-start;background:none;border:0;color:#ece9e1;font:500 15px Futura,LabSans,sans-serif;min-height:48px;padding:0 18px;text-decoration:underline;text-underline-offset:4px}
 </style>
 </head>
 <body>
-<div id="rkl"><div class="ring" id="rklR"></div><div id="rklName"></div><div id="rklT">CONNECTING</div><div id="rklS"></div><div id="rklList"></div></div>
+<div id="look" hidden><canvas aria-hidden="true"></canvas><div id="lookSay" role="status"></div></div>
+<div id="rkl" hidden><div id="rklHead"><div id="rklName"></div><div id="rklT"></div><div id="rklS"></div></div><div id="rklList"></div></div>
+<script src="art/names.js"></script>
+<script src="art/look.js"></script>
 <script src="vendor/peerjs-1.5.4.min.js"></script>
 <script>
 // REMOTE KIT - the hosted LOADER.  One page for every plugin built on the kit.
@@ -58,10 +69,11 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
   });
   var nameOf = function (id) { return (id.split("-")[0] || "plugin").toUpperCase(); };
 
+  // the loading screen says it; spin === false: it has to wait
   function say(t, s, spin) {
-    if (!$("rklT")) return;
-    $("rklT").textContent = t; $("rklS").textContent = s || "";
-    $("rklR").className = spin === false ? "ring stop" : "ring";
+    if (!hashId) { $("rklT").textContent = t; $("rklS").textContent = s || ""; return; }
+    if (pageLoaded) return;
+    if (spin === false) Look.wait(t, s); else Look.to(0, t, s);
   }
 
   // ---- the plugins this phone has opened (kept on the phone only) ----
@@ -78,7 +90,7 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
   function listRecent() {
     var r = recent(), box = $("rklList"); box.innerHTML = "";
     r.forEach(function (x) {
-      var a = document.createElement("a"); a.href = "#peer=" + x.id;
+      var a = document.createElement("a"); a.href = "#peer=" + x.id; a.className = (Look.known(x.id) || [])[2] || "";
       var d = new Date(x.at);
       a.innerHTML = "<span></span><small></small>";
       a.firstChild.textContent = x.name;
@@ -87,26 +99,26 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
       box.appendChild(a);
     });
     if (r.length) {
-      var b = document.createElement("button"); b.textContent = "FORGET THESE";
+      var b = document.createElement("button"); b.textContent = "Forget these";
       b.onclick = function () { localStorage.removeItem(KEY); listRecent(); };
       box.appendChild(b);
     }
   }
 
   if (!hashId) {
-    $("rklName").textContent = "REMOTE";
-    say("NO PLUGIN YET", recent().length
+    $("rkl").hidden = false; $("rklName").textContent = "REMOTE";
+    say("No plugin yet", recent().length
         ? "Open one you have played before, or click the QR code next to a plugin's name and scan it."
         : "Open a plugin, click the QR code next to its name, and scan it with this phone's camera.", false);
     listRecent();
     return;
   }
-  $("rklName").textContent = nameOf(hashId);
+  var pageLoaded = false; Look.open(hashId); Look.to(.08, "Connecting", "");
   document.title = nameOf(hashId) + " Remote";
 
   // ---- the one real connection ----
   var link = { peer: null, conn: null, open: false, current: null, waiters: [] };
-  var attempt = 0, tries = 0, pageLoaded = false, parts = [], pageTimer = 0;
+  var attempt = 0, tries = 0, parts = [], pageTimer = 0;
   var lastState = null;   // the plugin sends its state when a phone connects, then only on changes: keep it for the page
 
   function whenOpen(f) { if (link.open) setTimeout(f, 0); else link.waiters.push(f); }
@@ -133,14 +145,15 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
   }
 
   function connect() {
-    if (!window.Peer || !window.Peer.__real) { say("OFFLINE?", "The page needs the internet once to find the plugin.", false); return; }
+    if (!window.Peer || !window.Peer.__real) { say("No internet", "This page needs the internet once to find the plugin.", false); return; }
     var my = ++attempt;
-    servers().then(function (list) { if (my === attempt) call(my, list); });
+    servers().then(function (list) { if (my === attempt) { if (!pageLoaded) Look.to(tries ? 0 : .18); call(my, list); } });
   }
   function call(my, list) {
     var me = new window.Peer.__real(undefined, { debug: 1, config: { iceServers: list, sdpSemantics: "unified-plan" } }); link.peer = me;
     me.on("open", function () {
       if (my !== attempt) return;
+      if (!pageLoaded && !tries) Look.to(.34);
       var c = me.connect(hashId, { serialization: "json", reliable: true });
       c.on("open", function () {
         if (my !== attempt) return;
@@ -161,8 +174,8 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
     me.on("error", function (e) {
       if (my !== attempt) return;
       if (!pageLoaded) {
-        if (e && e.type === "peer-unavailable") say("WAITING FOR THE PLUGIN", "Is it open, with its QR code showing? This page keeps trying.");
-        else say("CAN'T REACH IT YET", "Trying again" + (e && e.type ? " (" + e.type + ")" : "") + ".");
+        if (e && e.type === "peer-unavailable") say("Not found yet", "Is it open, with its code showing? This page keeps looking.", false);
+        else say("Can't reach it yet", "Is this phone online? This page keeps trying.", false);
       }
       lost(my);
     });
@@ -185,23 +198,23 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
 
   // ---- fetching the plugin's own page ----
   function loadPage() {
-    say("LOADING", ""); parts = [];
+    Look.to(.58, "Loading", ""); parts = [];
     link.conn.send({ t: "req", id: "page", kind: "page", v: 2 });
     clearTimeout(pageTimer);
-    pageTimer = setTimeout(function () { if (!pageLoaded) say("NO PAGE", "This plugin is older than this website. Update it, or use the address under its QR code.", false); }, 15000);
+    pageTimer = setTimeout(function () { if (!pageLoaded) say("Too old", "This plugin is older than this website. Update it, or use the address under its QR code.", false); }, 15000);
   }
   function gotPiece(d) {
     if (!d || d.t !== "res" || d.id !== "page") return;
     parts[d.i] = d.d;
     var got = 0; for (var i = 0; i < d.n; i++) if (parts[i] !== undefined) got++;
-    if (got < d.n) { say("LOADING", Math.round(100 * got / d.n) + " %"); return; }
+    if (got < d.n) { Look.to(.58 + .37 * got / d.n); return; }
     clearTimeout(pageTimer);
     var got = null; try { got = JSON.parse(parts.join("")); } catch (e) {}
     // an older plugin answers with its page alone; a newer one says which page
     // PROTOCOL it speaks, and then this site's newest kit page for that protocol
     // is used, so a change to the controller reaches every plugin without a rebuild
     if (typeof got === "string") return show(got);
-    if (!got || typeof got.html !== "string") { say("NO PAGE", "This plugin is older than this website. Update it, or use the address under its QR code.", false); return; }
+    if (!got || typeof got.html !== "string") { say("Too old", "This plugin is older than this website. Update it, or use the address under its QR code.", false); return; }
     if (got.face || !got.proto) return show(got.html);
     fetch("kit/p" + got.proto + ".html", { cache: "no-cache" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -230,6 +243,8 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
   ShimPeer.prototype.disconnect = function () {};
 
   function show(html) {
+    // the loading screen stays on top, outside the page it hides, until the plugin's page stands
+    document.documentElement.appendChild($("look"));
     var doc = new DOMParser().parseFromString(html, "text/html");
     var scripts = Array.prototype.slice.call(doc.querySelectorAll("script"));
     scripts.forEach(function (s) { s.parentNode.removeChild(s); });
@@ -237,7 +252,7 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
     window.Peer = ShimPeer; window.Peer.__real = real;
     window.__rkLoader = { reconnect: function () { tries = 0; lost(attempt); } };
     if (doc.title) document.title = doc.title;
-    Array.prototype.slice.call(document.head.querySelectorAll("style")).forEach(function (s) { s.parentNode.removeChild(s); });
+    Array.prototype.slice.call(document.head.querySelectorAll("style:not(#lookCss)")).forEach(function (s) { s.parentNode.removeChild(s); });
     Array.prototype.slice.call(doc.head.children).forEach(function (n) {
       if (n.tagName === "STYLE" || n.tagName === "LINK") document.head.appendChild(document.importNode(n, true));
     });
@@ -248,6 +263,11 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
       var n = document.createElement("script");
       if (s.src) { n.src = s.src; n.async = false; } else n.textContent = s.textContent;
       document.body.appendChild(n);
+    });
+    var up = Date.now();
+    Look.away(function () {
+      var dot = $("dot"); if (!dot) return Date.now() - up > 300;
+      try { return dot.className === "on" && (typeof F === "undefined" || !F || F.ready !== undefined && !!F.ready || Date.now() - up > 1500); } catch (e) { return true; }
     });
   }
 
